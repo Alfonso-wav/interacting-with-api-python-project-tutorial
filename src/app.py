@@ -1,15 +1,41 @@
-import os
-from sqlalchemy import create_engine
-import pandas as pd
+# Import libraries
 from dotenv import load_dotenv
+import os
+from spotipy.oauth2 import SpotifyClientCredentials
+from spotipy import Spotify
+import matplotlib.pyplot as plt
+import pandas as pd
+import seaborn as sns
 
-# load the .env file variables
+# Connect to .env
 load_dotenv()
+client_id = os.environ.get("CLIENT_ID")
+client_secret = os.environ.get("CLIENT_SECRET")
 
-# 1) Connect to the database here using the SQLAlchemy's create_engine function
+# Connect to Spotify
+auth_manager = SpotifyClientCredentials(client_id=client_id, client_secret=client_secret)
+sp = Spotify(auth_manager=auth_manager)
 
-# 2) Execute the SQL sentences to create your tables using the SQLAlchemy's execute function
+# Choose Funkadelic as artist through id
+artist_id = 'spotify:artist:450o9jw6AtiQlQkHCdH6Ru'
 
-# 3) Execute the SQL sentences to insert your data using the SQLAlchemy's execute function
+# Get top 10 tracks with .artist_top_track built-in funtion
+tracks = sp.artist_top_tracks(artist_id)
 
-# 4) Use pandas to print one of the tables as dataframes using read_sql function
+# Covert .json in DataFrame
+df = pd.json_normalize(tracks['tracks'])
+
+# Create duration in minutes column
+df['duration_m'] = (df['duration_ms'] / 60000).round(2)
+
+# Create a DataFrame for the top 3 tracks
+top3 = df.sort_values("popularity", ascending = False).head(3)
+
+# Plot the relation of popularity with diration
+sns.scatterplot(data = top3, x = "duration_m", y = "popularity", hue = "name")
+
+plt.xlabel('Duration')
+plt.ylabel('Popularity')
+plt.legend()
+plt.savefig("Funkadelic_Top3_D/P-relation.png")
+plt.show()
